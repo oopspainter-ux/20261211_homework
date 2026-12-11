@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>약수·배수 두더지 잡기</title>
+<meta name="claude:search" content="초등학교 5학년 수학 약수와 배수 단원을 연습하는 두더지 잡기 게임입니다. 화면 위 조건(예: 12의 약수)에 맞는 숫자 두더지만 60초 동안 클릭하거나 터치해서 점수를 얻고, 틀리면 이유를 보여 줍니다. 시작 전에 이름을 입력하고, 끝나면 난이도별 1~5위 랭킹과 내 순위를 보여 줍니다. 잔디밭에 3×3 구멍이 있는 밝은 아케이드풍 학습 게임으로 쉬움·보통·어려움 난이도가 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a children's math game, bright and playful
+   IDEA a garden whack-a-mole stall: sky band, grass field, dirt holes, moles holding number signs
+   PICTURE the 3x3 grass board with brown moles rising, each holding its number plate
+   COLOUR sky blue band, grass green field, soil brown, sunflower yellow accent; red/green only for wrong/right
+   TYPE Jua for numbers and headings, Gowun Dodum for body
+   LAYOUT laptop: game column + rules card beside; phone: title, rule bar, board, controls in one screen */
+:root{color-scheme:light dark;--sky:light-dark(#aee0ff,#0d1b33);--grass:light-dark(#5bb53a,#1d4a29);--grass2:light-dark(#469a2b,#163a20);--soil:light-dark(#7a4a28,#5a361d);--soil2:light-dark(#5a3418,#3c2413);--pit:light-dark(#2b170a,#120903);--ink:light-dark(#1f2a14,#eef5e6);--soft:light-dark(#4b5a3c,#b9c9ad);--panel:light-dark(#fffdf2,#14251a);--line:light-dark(#d9d2b4,#2f4733);--sun:#ffc83a;--sun2:#e8a400;--good:#1d9a4f;--bad:#e0413f}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:linear-gradient(var(--sky) 0,var(--sky) 150px,var(--grass) 150px) fixed;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.stage{max-width:940px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 24px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.stage{grid-template-columns:minmax(0,580px) minmax(0,300px);justify-content:center;align-items:start;padding-top:24px}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;grid-column:1/-1}
+h1{font:400 clamp(26px,5vw,38px)/1.05 Jua,sans-serif;margin:0;letter-spacing:-.01em;color:light-dark(#163a5c,#e8f2ff)}
+.snd{border:2px solid light-dark(#163a5c,#e8f2ff);background:transparent;border-radius:999px;padding:6px 14px;min-height:40px;font-size:14px;white-space:nowrap}
+.game{position:relative;background:var(--panel);border-radius:22px;padding:12px;box-shadow:0 6px 0 var(--soil2)}
+.hud{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.rule{font:400 clamp(20px,5.2vw,30px)/1.15 Jua,sans-serif;background:var(--sun);color:#3a2600;border-radius:14px;padding:10px 14px;min-height:56px;display:flex;align-items:center;text-wrap:balance}
+.rule.flash{animation:flash .5s}
+@keyframes flash{0%{transform:scale(1.06)}100%{transform:none}}
+.stats{display:flex;gap:8px}
+.stats div{background:light-dark(#f1ecd4,#203424);border-radius:12px;padding:4px 10px;text-align:center;min-width:64px}
+.stats span{display:block;font-size:13px;color:var(--soft)}
+.stats b{font:400 26px/1.1 Jua,sans-serif;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:8px;border-radius:8px;background:light-dark(#ebe4c6,#24382a);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--good);transform-origin:left;transition:transform .1s linear}
+.bar i.low{background:var(--bad)}
+.board{margin:12px auto 0;width:min(100%,calc(100svh - 300px));min-width:min(100%,270px);aspect-ratio:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%;padding:4%;border-radius:18px;background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--grass) 80%,white) 0,var(--grass) 40%,var(--grass2) 100%);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.hole{position:relative;border:0;background:none;padding:0;border-radius:16px}
+.pit{position:absolute;left:8%;right:8%;bottom:8%;height:28%;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,var(--pit) 55%,var(--soil2) 75%)}
+.win{position:absolute;left:8%;right:8%;top:0;bottom:22%;overflow:hidden;border-radius:0 0 40% 40%/0 0 20% 20%}
+.mole{position:absolute;left:4%;width:92%;bottom:-4%;transform:translateY(105%);transition:transform .15s ease-out}
+.mole svg{display:block;width:100%;height:auto}
+.mole text{font-family:Jua,sans-serif}
+.up .mole{transform:translateY(0)}
+.lip{position:absolute;left:4%;right:4%;bottom:2%;height:20%;border-radius:50%;background:linear-gradient(var(--soil) 0,var(--soil2) 100%);clip-path:inset(45% 0 0 0)}
+.hole.good .pit{box-shadow:0 0 0 5px var(--good)}
+.hole.bad .pit{box-shadow:0 0 0 5px var(--bad)}
+.pop{position:absolute;left:50%;top:18%;transform:translateX(-50%);font:400 clamp(18px,4.5vw,26px)/1 Jua,sans-serif;color:#fff;padding:2px 8px;border-radius:10px;pointer-events:none;animation:rise .7s forwards;white-space:nowrap}
+.pop.g{background:var(--good)}
+.pop.b{background:var(--bad)}
+@keyframes rise{to{transform:translate(-50%,-60%);opacity:0}}
+.fb{margin:10px 2px 0;min-height:3em;font-size:16px;line-height:1.45;text-wrap:pretty}
+.fb.bad{color:light-dark(#b3261e,#ff8a80)}
+.fb.good{color:light-dark(#137a3c,#7ee2a0)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.lv{display:flex;gap:6px;flex:1 1 220px}
+.lv button{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--line);background:transparent;font:400 18px Jua,sans-serif}
+.lv button[aria-pressed=true]{border-color:var(--soil);background:light-dark(#f3e4cf,#3a2a1c)}
+.go{flex:1 1 140px;min-height:52px;border:0;border-radius:14px;background:var(--soil);color:#fff8ea;font:400 22px Jua,sans-serif;box-shadow:0 4px 0 var(--soil2)}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--soil2)}
+.best{width:100%;font-size:14px;color:var(--soft);margin:2px 2px 0}
+.quit{min-height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;padding:0 16px}
+.result{position:absolute;inset:0;background:var(--panel);border-radius:22px;padding:20px;overflow:auto;z-index:5}
+.result h2{font:400 26px/1.1 Jua,sans-serif;margin:0 0 6px}
+.big{font:400 clamp(56px,16vw,88px)/1 Jua,sans-serif;color:var(--soil);margin:4px 0}
+.nb{display:inline-block;background:var(--sun);color:#3a2600;border-radius:999px;padding:2px 12px;font-size:14px;margin-left:8px;vertical-align:middle}
+.sum{display:flex;gap:16px;flex-wrap:wrap;color:var(--soft);margin-bottom:12px}
+.sum b{color:var(--ink);font:400 22px Jua,sans-serif}
+.result h3{font:400 19px Jua,sans-serif;margin:14px 0 6px}
+.result ul{margin:0;padding-left:20px}
+.result li{margin:4px 0}
+.none{color:var(--soft);margin:0}
+.rbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.rbtn button{flex:1 1 140px}
+.help{background:var(--panel);border-radius:22px;padding:18px 20px;box-shadow:0 6px 0 var(--soil2)}
+.help h2{font:400 22px/1.1 Jua,sans-serif;margin:0 0 10px}
+.help table{width:100%;border-collapse:collapse;font-size:15px}
+.help td,.help th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.help td:first-child{white-space:nowrap}
+.help td:last-child,.help th:last-child{text-align:right;white-space:nowrap}
+.help p{margin:12px 0 0;font-size:14px;color:var(--soft)}
+.keys{font-size:14px;color:var(--soft)}
+.name{display:flex;gap:8px;align-items:center;width:100%}
+.name label{font:400 18px Jua,sans-serif;white-space:nowrap}
+.name input{flex:1;min-height:48px;font:16px "Gowun Dodum",sans-serif;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:light-dark(#fff,#0f1d14);color:var(--ink)}
+.name input:focus-visible{outline:3px solid var(--sun);outline-offset:1px}
+.name input.err{border-color:var(--bad)}
+.rk{list-style:none;margin:0;padding:0}
+.rk li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:8px;padding:7px 6px;border-bottom:1px solid var(--line);align-items:center}
+.rk .no,.rk .sc{font:400 18px Jua,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk li.me{background:light-dark(#fff1c2,#3a3010);border-radius:8px;border-color:transparent}
+.rk li.gap{display:block;text-align:center;color:var(--soft);border:0;padding:2px}
+.rk li.empty{display:block;color:var(--soft);border:0}
+.note{font-size:13px;color:var(--soft);margin:6px 0 0}
+.myrank{font:400 22px/1.3 Jua,sans-serif;margin:0 0 8px;color:var(--soil)}
+@media(max-width:600px){.stage{padding-top:8px;gap:12px}.game{padding:10px}.stats div{min-width:54px;padding:3px 8px}.stats b{font-size:22px}.fb{font-size:15px;min-height:2.9em}}
+@media(prefers-reduced-motion:reduce){.mole{transition:none}.pop,.rule.flash{animation:none}.pop{opacity:0}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <header class="top">
+    <h1>약수·배수 두더지 잡기</h1>
+    <button class="snd" id="snd" type="button" aria-pressed="true">소리 켬</button>
+  </header>
+  <section class="game" aria-label="게임판">
+    <div class="hud">
+      <div class="rule" id="rule" aria-live="polite">난이도를 고르고 시작!</div>
+      <div class="stats"><div><span>시간</span><b id="time">60</b></div><div><span>점수</span><b id="score">0</b></div></div>
+      <div class="bar"><i id="tbar"></i></div>
+    </div>
+    <div class="board" id="board"></div>
+    <p class="fb" id="fb" aria-live="polite">조건에 맞는 숫자 두더지만 잡으세요. 맞으면 +10점, 틀리면 -5점이에요.</p>
+    <div class="ctrl" id="ctrl">
+      <div class="name"><label for="nm">이름</label><input id="nm" maxlength="10" autocomplete="off" placeholder="이름을 입력하세요" enterkeyhint="go"></div>
+      <div class="lv" role="group" aria-label="난이도">
+        <button type="button" data-lv="easy" aria-pressed="true">쉬움</button>
+        <button type="button" data-lv="normal" aria-pressed="false">보통</button>
+        <button type="button" data-lv="hard" aria-pressed="false">어려움</button>
+      </div>
+      <button class="go" id="go" type="button">시작</button>
+      <p class="best" id="best"></p>
+    </div>
+    <div class="ctrl" id="play" hidden>
+      <button class="quit" id="quit" type="button">그만하기</button>
+      <span class="keys">키보드: 숫자 키 1~9로도 잡을 수 있어요</span>
+    </div>
+    <div class="result" id="result" hidden></div>
+  </section>
+  <aside class="help">
+    <h2 id="rkt">쉬움 랭킹</h2>
+    <ol class="rk" id="rk"><li class="empty">랭킹을 불러오는 중이에요.</li></ol>
+    <p class="note" id="rknote"></p>
+    <h2 style="margin-top:18px">규칙</h2>
+    <table>
+      <tr><th>행동</th><th>점수</th></tr>
+      <tr><td>맞는 두더지 잡기</td><td>+10</td></tr>
+      <tr><td>틀린 두더지 잡기</td><td>-5</td></tr>
+      <tr><td>3번 연속 정답</td><td>+5 보너스</td></tr>
+      <tr><td>맞는 두더지 놓침</td><td>0</td></tr>
+    </table>
+    <h2 style="margin-top:18px">난이도</h2>
+    <table>
+      <tr><th>단계</th><th>문제</th><th>숫자</th></tr>
+      <tr><td>쉬움</td><td>6~12의 약수, 2~5의 배수</td><td>1~30</td></tr>
+      <tr><td>보통</td><td>16~36의 약수, 6~12의 배수</td><td>1~60</td></tr>
+      <tr><td>어려움</td><td>공약수, 공배수</td><td>1~100</td></tr>
+    </table>
+    <p>한 판은 60초이고, 15초마다 조건이 바뀌어요. 점수는 0점 아래로 내려가지 않아요.</p>
+  </aside>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const LV = {
+  easy: {up: 1500, max: 30, pool: [['약수',6],['약수',8],['약수',10],['약수',12],['배수',2],['배수',3],['배수',4],['배수',5]]},
+  normal: {up: 1200, max: 60, pool: [['약수',16],['약수',18],['약수',20],['약수',24],['약수',30],['약수',36],['배수',6],['배수',7],['배수',8],['배수',9],['배수',12]]},
+  hard: {up: 1000, max: 100, pool: [['공약수',12,18],['공약수',16,24],['공약수',18,30],['공약수',24,36],['공약수',30,45],['공배수',4,6],['공배수',6,8],['공배수',6,9],['공배수',4,10],['공배수',8,12]]}
+};
+const GAME = 60000, STEP = 15000;
+const batchim = n => [0,1,3,6,7,8].includes(n % 10);
+const j = (n, a, b) => n + (batchim(n) ? a : b);
+const div = (x, y) => `${x} ÷ ${y} = ${Math.floor(x / y)} … ${x % y}`;
+const ok = (n, r) => r.t === '약수' ? r.a % n === 0 : r.t === '배수' ? n % r.a === 0 : r.t === '공약수' ? r.a % n === 0 && r.b % n === 0 : n % r.a === 0 && n % r.b === 0;
+const label = r => r.b ? `${j(r.a,'과','와')} ${r.b}의 ${r.t}` : `${r.a}의 ${r.t}`;
+function reason(n, r) {
+  const s = j(n, '은', '는');
+  if (r.t === '약수') return n > r.a ? `${s} ${r.a}보다 커서 ${r.a}의 약수가 될 수 없어요.` : `${s} ${r.a}의 약수가 아니에요. ${div(r.a, n)}`;
+  if (r.t === '배수') return n < r.a ? `${s} ${r.a}보다 작아서 ${r.a}의 배수가 아니에요.` : `${s} ${r.a}의 배수가 아니에요. ${div(n, r.a)}`;
+  if (r.t === '공약수') { const x = r.a % n ? r.a : r.b; return n > x ? `${s} ${x}보다 커서 ${x}의 약수가 아니에요. 그래서 공약수가 아니에요.` : `${s} ${x}의 약수가 아니라서 공약수가 아니에요. ${div(x, n)}`; }
+  const x = n % r.a ? r.a : r.b;
+  return n < x ? `${s} ${x}보다 작아서 ${x}의 배수가 아니에요. 그래서 공배수가 아니에요.` : `${s} ${x}의 배수가 아니라서 공배수가 아니에요. ${div(n, x)}`;
+}
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [b[i], b[k]] = [b[k], b[i]]; } return b; };
+function makeRules(lv) {
+  const pool = shuffle(LV[lv].pool).map(p => ({t: p[0], a: p[1], b: p[2]}));
+  const A = pool.filter(r => r.t.endsWith('약수')), B = pool.filter(r => r.t.endsWith('배수'));
+  return Math.random() < .5 ? [A[0], B[0], A[1], B[1]] : [B[0], A[0], B[1], A[1]];
+}
+function pick(r, max, shown) {
+  const all = Array.from({length: max}, (_, i) => i + 1).filter(n => !shown.includes(n));
+  const yes = all.filter(n => ok(n, r));
+  let no = all.filter(n => !ok(n, r));
+  if (r.t.endsWith('약수')) { const near = no.filter(n => n <= Math.max(r.a, r.b || 0)); if (near.length) no = near; }
+  const list = (Math.random() < .5 && yes.length) || !no.length ? yes : no;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+const MOLE = n => `<svg viewBox="0 0 100 112" aria-hidden="true"><ellipse cx="50" cy="78" rx="42" ry="52" fill="#8a5632"/><ellipse cx="50" cy="78" rx="42" ry="52" fill="none" stroke="#5c3518" stroke-width="3"/><path d="M14 60 Q20 30 50 26 Q30 34 24 62 Z" fill="#a56d43"/><ellipse cx="50" cy="56" rx="24" ry="17" fill="#d39c6f"/><circle cx="37" cy="40" r="5" fill="#1d120a"/><circle cx="63" cy="40" r="5" fill="#1d120a"/><circle cx="38.6" cy="38.4" r="1.6" fill="#fff"/><circle cx="64.6" cy="38.4" r="1.6" fill="#fff"/><ellipse cx="50" cy="50" rx="7" ry="5" fill="#ee7a95"/><rect x="45" y="58" width="10" height="7" rx="2" fill="#fffaf0"/><ellipse cx="24" cy="54" rx="5" ry="3" fill="#f2a5a5" opacity=".7"/><ellipse cx="76" cy="54" rx="5" ry="3" fill="#f2a5a5" opacity=".7"/><rect x="18" y="68" width="64" height="38" rx="10" fill="#fff6dc" stroke="#5c3518" stroke-width="3"/><ellipse cx="20" cy="80" rx="8" ry="6" fill="#d39c6f"/><ellipse cx="80" cy="80" rx="8" ry="6" fill="#d39c6f"/><text x="50" y="98" text-anchor="middle" font-size="${n > 99 ? 26 : 32}" fill="#3a2410">${n}</text></svg>`;
+
+const board = $('board');
+board.innerHTML = Array.from({length: 9}, (_, i) => `<button class="hole" type="button" data-i="${i}" aria-label="빈 구멍"><span class="pit"></span><span class="win"><span class="mole"></span></span><span class="lip"></span></button>`).join('');
+const holes = [...board.children].map(el => ({el, mole: el.querySelector('.mole'), up: false, n: 0, hit: false, t: 0}));
+
+let level = 'easy', best = {}, snd = true, ac = null, S = null;
+try { best = JSON.parse(localStorage.getItem('mole-best') || '{}') || {}; } catch (e) {}
+
+const LVN = {easy: '쉬움', normal: '보통', hard: '어려움'};
+const wait = (p, ms, v) => Promise.race([p, new Promise(r => setTimeout(() => r(v), ms))]);
+const dbP = window.claude && window.claude.use ? wait(window.claude.use('db').catch(() => null), 8000, null) : Promise.resolve(null);
+const localAll = () => { try { const a = JSON.parse(localStorage.getItem('mole-ranks') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const clean = e => e && typeof e.name === 'string' && Number.isFinite(e.score) ? {id: String(e.id || ''), name: e.name.slice(0, 10), score: e.score, right: Number(e.right) || 0, at: Number(e.at) || 0, level: e.level} : null;
+const sortR = a => a.sort((x, y) => y.score - x.score || x.at - y.at);
+async function loadRanks(lv) {
+  const db = await dbP;
+  if (db) {
+    try {
+      const snap = await wait(db.collection('scores').where('level', '==', lv).get(), 10000, null);
+      if (snap) return {shared: true, list: sortR(snap.docs.map(d => clean({...d.data(), id: d.id})).filter(Boolean))};
+    } catch (e) {}
+  }
+  return {shared: false, list: sortR(localAll().map(clean).filter(e => e && e.level === lv))};
+}
+async function saveScore(e) {
+  const db = await dbP;
+  if (db) { try { await db.collection('scores').doc(e.id).set(e); return true; } catch (err) {} }
+  try { const a = localAll(); a.push(e); localStorage.setItem('mole-ranks', JSON.stringify(a.slice(-300))); } catch (err) {}
+  return false;
+}
+function drawRanks(ol, list, meId) {
+  ol.textContent = '';
+  const row = (e, i) => {
+    const li = document.createElement('li');
+    if (e.id === meId) li.className = 'me';
+    [['no', `${i + 1}위`], ['nm', e.name], ['sc', `${e.score}점`]].forEach(([c, t]) => { const s = document.createElement('span'); s.className = c; s.textContent = t; li.appendChild(s); });
+    ol.appendChild(li);
+  };
+  if (!list.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = '아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!'; ol.appendChild(li); return; }
+  list.slice(0, 5).forEach(row);
+  const k = list.findIndex(e => e.id === meId);
+  if (k >= 5) { const li = document.createElement('li'); li.className = 'gap'; li.textContent = '⋯'; ol.appendChild(li); row(list[k], k); }
+}
+const scopeNote = shared => shared ? '랭킹은 이 게임을 여는 사람 모두와 함께 봐요.' : '랭킹은 이 기기에만 저장돼요.';
+let rkSeq = 0;
+async function refreshAside() {
+  const my = ++rkSeq, lv = level;
+  $('rkt').textContent = `${LVN[lv]} 랭킹`;
+  const r = await loadRanks(lv);
+  if (my !== rkSeq) return;
+  drawRanks($('rk'), r.list, '');
+  $('rknote').textContent = scopeNote(r.shared);
+}
+async function fillRank(e) {
+  const shared = await saveScore(e);
+  const r = await loadRanks(e.level);
+  const list = r.list.some(x => x.id === e.id) ? r.list : sortR(r.list.concat(e));
+  const k = list.findIndex(x => x.id === e.id), me = $('myrank');
+  if (!me || me.dataset.id !== e.id) return;
+  me.textContent = k < 5 ? `${e.name}, ${k + 1}위! 랭킹 5위 안에 들었어요.` : `${e.name}, ${k + 1}위예요. 5위는 ${list[4].score}점이에요.`;
+  drawRanks($('rk2'), list, e.id);
+  $('rknote2').textContent = shared ? scopeNote(true) : (await dbP) ? '공유 랭킹에 저장하지 못해서 이 기기에만 저장했어요.' : scopeNote(false);
+  refreshAside();
+}
+function beep(f, d, type) {
+  if (!snd) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = f; g.gain.value = .12;
+    g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+  } catch (e) {}
+}
+function show(h, n) {
+  h.n = n; h.up = true; h.hit = false;
+  h.mole.innerHTML = MOLE(n);
+  h.el.classList.add('up'); h.el.classList.remove('good', 'bad');
+  h.el.setAttribute('aria-label', `숫자 ${n} 두더지`);
+}
+function down(h) {
+  clearTimeout(h.t); h.up = false;
+  h.el.classList.remove('up');
+  h.el.setAttribute('aria-label', '빈 구멍');
+}
+function pose() {
+  holes.forEach(down);
+  [[1, 4], [3, 6], [5, 12], [7, 8]].forEach(([i, n]) => show(holes[i], n));
+  $('best').textContent = best[level] ? `${{easy:'쉬움',normal:'보통',hard:'어려움'}[level]} 최고 점수: ${best[level]}점` : '이 난이도는 아직 기록이 없어요.';
+}
+function setRule(k) {
+  S.ri = k; S.rule = S.rules[k];
+  holes.forEach(h => { h.hit = true; down(h); });
+  $('rule').textContent = `${label(S.rule)}만 잡아요!`;
+  $('rule').classList.remove('flash'); void $('rule').offsetWidth; $('rule').classList.add('flash');
+  if (k) { $('fb').className = 'fb'; $('fb').textContent = '조건이 바뀌었어요!'; beep(660, .15, 'triangle'); }
+}
+function spawn() {
+  if (!S || !S.on) return;
+  const L = LV[level], free = holes.filter(h => !h.up);
+  if (holes.length - free.length < 3 && free.length) {
+    const h = free[Math.floor(Math.random() * free.length)];
+    show(h, pick(S.rule, L.max, holes.filter(x => x.up).map(x => x.n)));
+    const rule = S.rule;
+    h.t = setTimeout(() => {
+      if (!h.hit && ok(h.n, rule)) { const m = S.missed[label(rule)] = S.missed[label(rule)] || []; if (!m.includes(h.n)) m.push(h.n); }
+      down(h);
+    }, L.up);
+  }
+  S.sp = setTimeout(spawn, L.up * (.45 + Math.random() * .25));
+}
+function hit(i) {
+  const h = holes[i];
+  if (!S || !S.on || !h.up || h.hit) return;
+  h.hit = true;
+  const good = ok(h.n, S.rule), fb = $('fb'), pop = document.createElement('span');
+  if (good) {
+    S.streak++; S.right++;
+    let pts = 10; if (S.streak % 3 === 0) pts += 5;
+    S.score += pts;
+    fb.className = 'fb good';
+    fb.textContent = pts > 10 ? `${S.streak}연속 정답! 보너스 +5점` : `정답! ${h.n}${batchim(h.n) ? '은' : '는'} ${label(S.rule)}예요.`;
+    pop.className = 'pop g'; pop.textContent = `+${pts}`;
+    beep(pts > 10 ? 1040 : 880, .12);
+  } else {
+    S.streak = 0; S.score = Math.max(0, S.score - 5);
+    const why = reason(h.n, S.rule);
+    S.wrong.push(h.n + why.slice(String(h.n).length));
+    fb.className = 'fb bad'; fb.textContent = why;
+    pop.className = 'pop b'; pop.textContent = '-5';
+    beep(220, .2, 'square');
+  }
+  h.el.classList.add(good ? 'good' : 'bad');
+  h.el.appendChild(pop); setTimeout(() => pop.remove(), 700);
+  $('score').textContent = S.score;
+  clearTimeout(h.t); h.t = setTimeout(() => down(h), 260);
+}
+board.addEventListener('pointerdown', e => { const b = e.target.closest('.hole'); if (b) { e.preventDefault(); hit(+b.dataset.i); } });
+board.addEventListener('click', e => { const b = e.target.closest('.hole'); if (b && e.detail === 0) hit(+b.dataset.i); });
+document.addEventListener('keydown', e => { const k = '789456123'.indexOf(e.key); if (k >= 0 && S && S.on) hit(k); });
+
+function tick() {
+  const t = Math.min(GAME, performance.now() - S.t0), left = Math.ceil((GAME - t) / 1000);
+  $('time').textContent = left;
+  $('tbar').style.transform = `scaleX(${1 - t / GAME})`;
+  $('tbar').classList.toggle('low', left <= 10);
+  const k = Math.min(3, Math.floor(t / STEP));
+  if (k !== S.ri) setRule(k);
+  if (t >= GAME) end();
+}
+function start() {
+  const nm = $('nm').value.trim();
+  if (!nm) {
+    $('nm').classList.add('err'); $('nm').focus();
+    $('fb').className = 'fb bad'; $('fb').textContent = '시작하기 전에 이름을 입력해 주세요.';
+    return;
+  }
+  try { localStorage.setItem('mole-name', nm); } catch (e) {}
+  if (S) stop();
+  S = {name: nm, on: true, t0: performance.now(), score: 0, streak: 0, right: 0, wrong: [], missed: {}, rules: makeRules(level), ri: -1};
+  $('score').textContent = 0; $('time').textContent = 60;
+  $('result').hidden = true; $('ctrl').hidden = true; $('play').hidden = false;
+  $('fb').className = 'fb'; $('fb').textContent = '조건에 맞는 숫자만 톡!';
+  setRule(0); beep(523, .12, 'triangle');
+  S.iv = setInterval(tick, 100);
+  S.sp = setTimeout(spawn, 300);
+}
+function stop() {
+  S.on = false; clearInterval(S.iv); clearTimeout(S.sp);
+  holes.forEach(h => { h.hit = true; down(h); });
+}
+function end() {
+  stop();
+  const nb = S.score > (best[level] || 0);
+  if (nb) { best[level] = S.score; try { localStorage.setItem('mole-best', JSON.stringify(best)); } catch (e) {} }
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const miss = Object.entries(S.missed);
+  const entry = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: S.name, score: S.score, right: S.right, level, at: Date.now()};
+  $('result').innerHTML = `<h2>${{easy:'쉬움',normal:'보통',hard:'어려움'}[level]} 결과</h2>
+    <div class="big">${S.score}점${nb && S.score ? '<span class="nb">최고 기록!</span>' : ''}</div>
+    <div class="sum"><span>맞힌 두더지 <b>${S.right}</b></span><span>틀린 두더지 <b>${S.wrong.length}</b></span><span>내 최고 점수 <b>${best[level] || 0}</b></span></div>
+    <h3>${LVN[level]} 랭킹</h3><p class="myrank" id="myrank" data-id="${entry.id}">순위를 계산하는 중이에요…</p><ol class="rk" id="rk2"></ol><p class="note" id="rknote2"></p>
+    <h3>틀린 숫자와 이유</h3>${S.wrong.length ? `<ul>${[...S.wrong.reduce((m, w) => m.set(w, (m.get(w) || 0) + 1), new Map())].map(([w, c]) => `<li>${esc(w)}${c > 1 ? ` (${c}번)` : ''}</li>`).join('')}</ul>` : '<p class="none">틀린 숫자가 없어요. 대단해요!</p>'}
+    <h3>놓친 정답</h3>${miss.length ? `<ul>${miss.map(([k, v]) => `<li>${esc(k)}: ${v.sort((a, b) => a - b).join(', ')}</li>`).join('')}</ul>` : '<p class="none">놓친 정답이 없어요.</p>'}
+    <div class="rbtn"><button class="go" type="button" id="again">한 판 더</button><button class="quit" type="button" id="home">처음으로</button></div>`;
+  $('result').hidden = false; $('result').scrollTop = 0;
+  $('play').hidden = true;
+  $('again').onclick = start; $('home').onclick = home;
+  $('again').focus({preventScroll: true});
+  beep(784, .25, 'triangle');
+  fillRank(entry);
+}
+function home() {
+  if (S && S.on) stop();
+  S = null;
+  $('result').hidden = true; $('play').hidden = true; $('ctrl').hidden = false;
+  $('rule').textContent = '난이도를 고르고 시작!';
+  $('time').textContent = 60; $('score').textContent = 0;
+  $('tbar').style.transform = 'scaleX(1)'; $('tbar').classList.remove('low');
+  $('fb').className = 'fb'; $('fb').textContent = '조건에 맞는 숫자 두더지만 잡으세요. 맞으면 +10점, 틀리면 -5점이에요.';
+  pose();
+}
+document.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => {
+  level = b.dataset.lv;
+  document.querySelectorAll('[data-lv]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  pose(); refreshAside();
+}));
+$('nm').addEventListener('input', () => $('nm').classList.remove('err'));
+$('nm').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); start(); } });
+try { $('nm').value = localStorage.getItem('mole-name') || ''; } catch (e) {}
+$('go').addEventListener('click', start);
+$('quit').addEventListener('click', home);
+$('snd').addEventListener('click', () => { snd = !snd; $('snd').textContent = snd ? '소리 켬' : '소리 끔'; $('snd').setAttribute('aria-pressed', snd); });
+
+window.claude?.hot?.snapshot?.(() => ({level}));
+const boot = d => { if (d && LV[d.level]) { level = d.level; document.querySelectorAll('[data-lv]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lv === level)); } home(); refreshAside(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
