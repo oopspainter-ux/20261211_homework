@@ -28,7 +28,6 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 @media(min-width:900px){.stage{grid-template-columns:minmax(0,580px) minmax(0,300px);justify-content:center;align-items:start;padding-top:24px}}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;grid-column:1/-1}
 h1{font:400 clamp(26px,5vw,38px)/1.05 Jua,sans-serif;margin:0;letter-spacing:-.01em;color:light-dark(#163a5c,#e8f2ff)}
-.snd{border:2px solid light-dark(#163a5c,#e8f2ff);background:transparent;border-radius:999px;padding:6px 14px;min-height:40px;font-size:14px;white-space:nowrap}
 .game{position:relative;background:var(--panel);border-radius:22px;padding:12px;box-shadow:0 6px 0 var(--soil2)}
 .hud{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
 .rule{font:400 clamp(20px,5.2vw,30px)/1.15 Jua,sans-serif;background:var(--sun);color:#3a2600;border-radius:14px;padding:10px 14px;min-height:56px;display:flex;align-items:center;text-wrap:balance}
@@ -108,9 +107,7 @@ h1{font:400 clamp(26px,5vw,38px)/1.05 Jua,sans-serif;margin:0;letter-spacing:-.0
 <body>
 <main class="stage">
   <header class="top">
-    <h1>약수·배수 두더지 잡기</h1>
-    <button class="snd" id="snd" type="button" aria-pressed="true">소리 켬</button>
-  </header>
+    <h1>약수·배수 두더지 잡기</h1>  </header>
   <section class="game" aria-label="게임판">
     <div class="hud">
       <div class="rule" id="rule" aria-live="polite">난이도를 고르고 시작!</div>
@@ -200,7 +197,7 @@ const board = $('board');
 board.innerHTML = Array.from({length: 9}, (_, i) => `<button class="hole" type="button" data-i="${i}" aria-label="빈 구멍"><span class="pit"></span><span class="win"><span class="mole"></span></span><span class="lip"></span></button>`).join('');
 const holes = [...board.children].map(el => ({el, mole: el.querySelector('.mole'), up: false, n: 0, hit: false, t: 0}));
 
-let level = 'easy', best = {}, snd = true, ac = null, S = null;
+let level = 'easy', best = {}, S = null;
 try { best = JSON.parse(localStorage.getItem('mole-best') || '{}') || {}; } catch (e) {}
 
 const LVN = {easy: '쉬움', normal: '보통', hard: '어려움'};
@@ -259,16 +256,6 @@ async function fillRank(e) {
   $('rknote2').textContent = shared ? scopeNote(true) : (await dbP) ? '공유 랭킹에 저장하지 못해서 이 기기에만 저장했어요.' : scopeNote(false);
   refreshAside();
 }
-function beep(f, d, type) {
-  if (!snd) return;
-  try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type || 'sine'; o.frequency.value = f; g.gain.value = .12;
-    g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d);
-    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
-  } catch (e) {}
-}
 function show(h, n) {
   h.n = n; h.up = true; h.hit = false;
   h.mole.innerHTML = MOLE(n);
@@ -290,7 +277,7 @@ function setRule(k) {
   holes.forEach(h => { h.hit = true; down(h); });
   $('rule').textContent = `${label(S.rule)}만 잡아요!`;
   $('rule').classList.remove('flash'); void $('rule').offsetWidth; $('rule').classList.add('flash');
-  if (k) { $('fb').className = 'fb'; $('fb').textContent = '조건이 바뀌었어요!'; beep(660, .15, 'triangle'); }
+  if (k) { $('fb').className = 'fb'; $('fb').textContent = '조건이 바뀌었어요!'; }
 }
 function spawn() {
   if (!S || !S.on) return;
@@ -317,16 +304,12 @@ function hit(i) {
     S.score += pts;
     fb.className = 'fb good';
     fb.textContent = pts > 10 ? `${S.streak}연속 정답! 보너스 +5점` : `정답! ${h.n}${batchim(h.n) ? '은' : '는'} ${label(S.rule)}예요.`;
-    pop.className = 'pop g'; pop.textContent = `+${pts}`;
-    beep(pts > 10 ? 1040 : 880, .12);
-  } else {
+    pop.className = 'pop g'; pop.textContent = `+${pts}`;  } else {
     S.streak = 0; S.score = Math.max(0, S.score - 5);
     const why = reason(h.n, S.rule);
     S.wrong.push(h.n + why.slice(String(h.n).length));
     fb.className = 'fb bad'; fb.textContent = why;
-    pop.className = 'pop b'; pop.textContent = '-5';
-    beep(220, .2, 'square');
-  }
+    pop.className = 'pop b'; pop.textContent = '-5';  }
   h.el.classList.add(good ? 'good' : 'bad');
   h.el.appendChild(pop); setTimeout(() => pop.remove(), 700);
   $('score').textContent = S.score;
@@ -358,7 +341,7 @@ function start() {
   $('score').textContent = 0; $('time').textContent = 60;
   $('result').hidden = true; $('ctrl').hidden = true; $('play').hidden = false;
   $('fb').className = 'fb'; $('fb').textContent = '조건에 맞는 숫자만 톡!';
-  setRule(0); beep(523, .12, 'triangle');
+  setRule(0);
   S.iv = setInterval(tick, 100);
   S.sp = setTimeout(spawn, 300);
 }
@@ -383,9 +366,7 @@ function end() {
   $('result').hidden = false; $('result').scrollTop = 0;
   $('play').hidden = true;
   $('again').onclick = start; $('home').onclick = home;
-  $('again').focus({preventScroll: true});
-  beep(784, .25, 'triangle');
-  fillRank(entry);
+  $('again').focus({preventScroll: true});  fillRank(entry);
 }
 function home() {
   if (S && S.on) stop();
@@ -407,8 +388,6 @@ $('nm').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDef
 try { $('nm').value = localStorage.getItem('mole-name') || ''; } catch (e) {}
 $('go').addEventListener('click', start);
 $('quit').addEventListener('click', home);
-$('snd').addEventListener('click', () => { snd = !snd; $('snd').textContent = snd ? '소리 켬' : '소리 끔'; $('snd').setAttribute('aria-pressed', snd); });
-
 window.claude?.hot?.snapshot?.(() => ({level}));
 const boot = d => { if (d && LV[d.level]) { level = d.level; document.querySelectorAll('[data-lv]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lv === level)); } home(); refreshAside(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
