@@ -4,12 +4,14 @@
 
 ## 배포 링크
 
-**[https://claude.ai/artifact/JJ1WszHuX68qzBjpNKoBd3](https://claude.ai/artifact/JJ1WszHuX68qzBjpNKoBd3)**
+**[https://oopspainter-ux.github.io/20261211_homework/](https://oopspainter-ux.github.io/20261211_homework/)**
 
-- claude.ai 아티팩트로 배포되어 있습니다.
-- 처음에는 만든 사람만 열 수 있습니다. 다른 사람이 열게 하려면 링크 페이지의 **공유** 버튼에서 공유해야 합니다.
-- 공유 랭킹에 기록하려면 Contributor 이상으로 공유해야 합니다.
+- GitHub Pages로 배포되어 있어서, 링크만 있으면 로그인 없이 누구나 플레이할 수 있습니다.
+- `main` 브랜치에 푸시하면 1~2분 뒤 이 주소에 반영됩니다.
+- 이 주소에서는 랭킹이 각자의 기기(브라우저)에만 저장됩니다.
 - 파일 구성: `index.html` 한 개 (HTML, CSS, JavaScript)
+
+함께 보는 공유 랭킹이 필요하면 claude.ai 버전을 쓰면 됩니다: [https://claude.ai/artifact/JJ1WszHuX68qzBjpNKoBd3](https://claude.ai/artifact/JJ1WszHuX68qzBjpNKoBd3). 이 버전은 claude.ai에 로그인해야 열 수 있고, Contributor 이상으로 공유받아야 기록이 공유 랭킹에 남습니다.
 
 ## 게임 방법
 
@@ -54,8 +56,9 @@
 
 - 난이도별로 따로 매기고, 1~5위를 보여 줍니다. 점수가 같으면 먼저 기록한 사람이 위입니다.
 - 5위 밖이면 내 순위와 5위 점수를 알려 줍니다.
-- claude.ai에서 열면 랭킹을 이 게임을 여는 모든 사람과 함께 봅니다. 공유 랭킹에 기록하려면 claude.ai에 로그인해야 하고, 공유 권한이 Contributor 이상이어야 합니다.
-- 보기 전용(Viewer)이거나 파일을 직접 열었을 때는 기록이 그 기기의 브라우저에만 저장됩니다. 랭킹 아래 문구로 어느 쪽인지 알 수 있습니다.
+- GitHub Pages 주소나 파일을 직접 열면 기록이 그 기기의 브라우저에만 저장됩니다.
+- claude.ai 버전에서는 랭킹을 이 게임을 여는 모든 사람과 함께 봅니다. 기록하려면 claude.ai에 로그인해야 하고, 공유 권한이 Contributor 이상이어야 합니다. 보기 전용(Viewer)이면 그 기기에만 저장됩니다.
+- 어느 쪽에 저장되는지는 랭킹 아래 문구로 알 수 있습니다.
 
 ## 그 밖의 기능
 
